@@ -14,7 +14,7 @@ output to GitHub Pages.
 | --- | --- | --- |
 | `/` | Homepage | Hero, health check widget, selected work, writing samples, documentation audit service, process steps, social proof, final CTA, newsletter |
 | `/work/` | Work | Full grid of documentation portfolio pieces |
-| `/services/` | Services | Documentation Audit — €300 fixed-fee service, deliverables, FAQ |
+| `/services/` | Services | Documentation Audit: €1,500 fixed-price service, scope, deliverables, FAQ |
 | `/audit/` | Audit | Standalone audit booking page with Calendly embed |
 | `/book/` | Book | Free book landing page with the EmailOctopus sign-up form. Source is `book-landing/index.html`, which sets its own permalink, because the build ignores `book/`. In the main navigation as FREE BOOK |
 | `/privacy/` | Privacy | Privacy notice for the site and the book page: what is collected, processors, retention, GDPR rights. Linked from the book page's sign-up form |
@@ -199,7 +199,10 @@ published posts.
 | **LinkedIn** | [linkedin.com/in/douglas-ebhoman](https://linkedin.com/in/douglas-ebhoman-757329289) |
 | **GitHub** | [github.com/Douglasebhoman](https://github.com/Douglasebhoman) |
 
-The Documentation Audit is a fixed-fee service: €300, delivered in five
-working days. It covers accuracy, ownership, and findability across the
-client's documentation system, with a written report and a 30-minute
-walkthrough call.
+The Documentation Audit is a fixed-price service: €1,500. It covers the
+new-developer path (quick start, authentication, core guides, API reference),
+up to 40 pages or one product area. Every example is run as written, every
+link followed, and every response and error checked. The client receives a
+report of every failure with its location, reproduction steps, severity and a
+ready-to-paste fix, within five working days of access, plus a 30-minute
+walkthrough call. Larger documentation is quoted separately.
