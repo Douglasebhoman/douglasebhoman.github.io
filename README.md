@@ -50,6 +50,7 @@ output to GitHub Pages.
 | Build | Eleventy 3.1.6 on Node 22 |
 | Hosting | GitHub Pages, deployed by GitHub Actions on every push to `main` |
 | DNS | Cloudflare — DNS-only mode (no proxy), CNAME pointing to `douglasebhoman.github.io` |
+| Analytics | Cloudflare Web Analytics, JavaScript snippet in each page head (proxy stays off). The book page is excluded. |
 | HTTPS | Let's Encrypt via GitHub Pages automatic certificate issuance |
 | Fonts | Self-hosted in `assets/fonts/` — Fraunces, DM Sans, DM Mono (WOFF2, from Google Fonts, SIL OFL 1.1) |
 | Comments | Giscus — GitHub Discussions as comment backend on all blog posts |
@@ -108,6 +109,8 @@ The Pages source in the repository settings must be **GitHub Actions**.
 
 **Cloudflare proxy must remain disabled.** Enabling it breaks GitHub's
 Let's Encrypt certificate issuance.
+
+Analytics: Cloudflare Web Analytics, JavaScript snippet in each page head (proxy stays off). The book page is excluded.
 
 ### Verifying a deployment
 
