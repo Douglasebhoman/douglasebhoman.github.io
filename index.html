@@ -197,7 +197,7 @@
   <div class="cmd-panel">
     <div class="cmd-search">
       <span class="cmd-search-icon"><svg viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <input class="cmd-input" id="cmdInput" role="combobox" aria-expanded="false" aria-controls="cmdResults" aria-autocomplete="list" aria-label="Search the site" placeholder="Search work, navigate, or run the health check&hellip;" autocomplete="off" />
+      <input class="cmd-input" id="cmdInput" role="combobox" aria-expanded="false" aria-controls="cmdResults" aria-autocomplete="list" aria-label="Search the site" placeholder="Search work, navigate, or run the health check&hellip;" autocomplete="off" spellcheck="false" />
       <span class="cmd-kbd">ESC</span>
     </div>
     <div class="cmd-results" id="cmdResults" role="listbox" aria-label="Search results"></div>
@@ -942,9 +942,14 @@ document.querySelectorAll('[data-reveal]').forEach(el => {
 const cmdItems = [
   { label: 'Book the Documentation Audit', desc: '5 working days', action: () => window.open('https://calendly.com/douglas-douglasebhoman/30min') },
   { label: 'Run the health check', desc: 'Six questions. Two minutes.', action: () => { closeCmd(); document.getElementById('health-check').scrollIntoView({behavior:'smooth'}); } },
+  { label: 'View services', desc: 'Documentation Audit, fixed price', action: () => { window.location.href = '/services/'; } },
+  { label: 'View the audit page', desc: 'Free health check and paid audit', action: () => { window.location.href = '/audit/'; } },
+  { label: 'View selected work', desc: 'Six live projects', action: () => { window.location.href = '/work/'; } },
   { label: 'View MkDocs guide', desc: 'Docs-as-Code portfolio piece', action: () => window.open('/mkdocs-for-technical-writers/') },
   { label: 'View OpenWeather API docs', desc: 'API documentation sample', action: () => window.open('/openweather-docs/') },
+  { label: 'Read Git and GitHub for Technical Writers', desc: 'Six-part Docs-as-Code series', action: () => { window.location.href = '/git-github-for-technical-writers-series/'; } },
   { label: 'Read the blog', desc: 'Systems Over Sentences', action: () => window.open('/blog/') },
+  { label: 'Read the free book', desc: 'Your Documentation Fails Silently', action: () => { window.location.href = '/book/'; } },
   { label: 'Send an email', desc: 'douglas@douglasebhoman.com', action: () => window.open('mailto:douglas@douglasebhoman.com') },
 ];
 let cmdFiltered = [], cmdActive = -1, cmdOpener = null;
@@ -969,7 +974,8 @@ function closeCmd() {
   if (opener && opener !== document.body && document.contains(opener) && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
 }
 function renderCmdResults(q) {
-  const filtered = q ? cmdItems.filter(i => i.label.toLowerCase().includes(q.toLowerCase()) || i.desc.toLowerCase().includes(q.toLowerCase())) : cmdItems;
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = words.length ? cmdItems.filter(i => { const text = (i.label + ' ' + i.desc).toLowerCase(); return words.every(w => text.includes(w)); }) : cmdItems;
   cmdFiltered = filtered;
   document.getElementById('cmdResults').innerHTML = filtered.map((item, i) => `<div class="cmd-item" role="option" id="cmd-option-${i}" aria-selected="false" onclick="cmdItems[${cmdItems.indexOf(item)}].action();closeCmd()"><span class="cmd-item-label">${item.label}</span><span class="cmd-item-desc">${item.desc}</span></div>`).join('') || '<div class="cmd-empty" role="option" aria-disabled="true" aria-selected="false">No results</div>';
   setCmdActive(filtered.length ? 0 : -1);
