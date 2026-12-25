@@ -57,7 +57,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 .cmd-results{max-height:340px;overflow-y:auto;padding:8px;}
 .cmd-category{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);padding:8px 12px 4px;}
 .cmd-item{display:flex;align-items:center;gap:12px;padding:10px 12px;cursor:pointer;transition:background var(--fast);border-left:2px solid transparent;}
-.cmd-item:hover{background:rgba(255,255,255,.04);border-left-color:var(--gold);}
+.cmd-item:hover,.cmd-item.is-active{background:rgba(255,255,255,.04);border-left-color:var(--gold);}
 .cmd-item-label{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.75);flex:1 0 auto;white-space:nowrap;}
 .cmd-item-desc{font-family:var(--sans);font-size:13px;color:rgba(255,255,255,.6);font-weight:300;flex:0 1 auto;min-width:0;text-align:right;}
 .cmd-item-arrow{margin-left:auto;color:rgba(255,255,255,.2);font-family:var(--mono);font-size:11px;}
