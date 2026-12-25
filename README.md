@@ -12,13 +12,13 @@ output to GitHub Pages.
 
 | URL | Page | Purpose |
 | --- | --- | --- |
-| `/` | Homepage | Hero, health check widget, selected work, writing samples, documentation audit service, process steps, social proof, final CTA, newsletter |
+| `/` | Homepage | Hero, impact metrics, about, health check widget, selected work, writing samples, documentation audit service, process steps, social proof, final CTA, shared footer. The only page with the command palette |
 | `/work/` | Work | Full grid of documentation portfolio pieces |
 | `/services/` | Services | Documentation Audit: €1,500 fixed-price service, scope, deliverables, FAQ |
-| `/audit/` | Audit | Standalone audit booking page with Calendly embed |
+| `/audit/` | Audit | Standalone audit page: the health check, the audit scope and price, and Calendly booking links. There is no Calendly embed |
 | `/book/` | Book | Free book landing page with the EmailOctopus sign-up form. Source is `book-landing/index.html`, which sets its own permalink, because the build ignores `book/`. In the main navigation as FREE BOOK |
-| `/privacy/` | Privacy | Privacy notice for the site and the book page: what is collected, processors, retention, GDPR rights. Linked from the book page's sign-up form |
-| `/blog/` | Blog index | Systems Over Sentences series — article grid and newsletter |
+| `/privacy/` | Privacy | Privacy notice for the site and the book page: what is collected, processors, retention, GDPR rights. Linked from the book page's sign-up form and from the shared footer |
+| `/blog/` | Blog index | Systems Over Sentences series: article grid and a block that links to the free book |
 | `/blog/posts/<slug>/` | Blog post | One page per post, generated from the post file and the shared post layout |
 | `/404.html` | 404 | Custom error page with navigation back to the homepage |
 
@@ -31,10 +31,13 @@ output to GitHub Pages.
 | `assets/js/reveal.js` | The scroll reveal, shared by every page that uses `data-reveal` |
 | `CNAME` | Custom domain record for GitHub Pages (`douglasebhoman.com`) |
 | `sitemap.njk` | Generates `/sitemap.xml`. Blog post entries come from the posts collection. Other entries are written by hand |
-| `eleventy.config.js` | Eleventy configuration: copied files, ignored files and the posts collections |
+| `eleventy.config.js` | Eleventy configuration: copied files, ignored files, the drafts preprocessor, the `posts` and `postsAsc` collections, the `series` global data, and the `hashed`, `pad`, `findByPart`, `isoDate` and `jsonString` filters |
 | `_includes/layouts/post.html` | Shared layout for every blog post |
+| `_includes/partials/health-check.njk` | The documentation health check, included by the homepage and the audit page |
 | `_includes/partials/site-footer.njk` | The site footer, included by the homepage, services, work, audit, blog, privacy and book pages. Blog posts and the 404 page have their own |
-| `.github/workflows/deploy.yml` | Builds the site and deploys it to GitHub Pages |
+| `.github/workflows/deploy.yml` | Runs the drift check, builds the site and deploys it to GitHub Pages |
+| `scripts/drift-check.sh` | Fails if a source page contains a retired claim. Run with `bash scripts/drift-check.sh` |
+| `scripts/og/` | Share card sources, rendered by hand and never published |
 | `robots.txt` | Crawler directives |
 | `.nojekyll` | Prevents GitHub Pages from running Jekyll on the repository |
 
@@ -50,7 +53,7 @@ output to GitHub Pages.
 | Build | Eleventy 3.1.6 on Node 22 |
 | Hosting | GitHub Pages, deployed by GitHub Actions on every push to `main` |
 | DNS | Cloudflare — DNS-only mode (no proxy), CNAME pointing to `douglasebhoman.github.io` |
-| Analytics | Cloudflare Web Analytics, JavaScript snippet in each page head (proxy stays off). The book page is excluded. |
+| Analytics | Cloudflare Web Analytics. A `<script>` snippet loads `beacon.min.js` from `static.cloudflareinsights.com`, just before `</head>`, on the homepage, work, services, audit, blog index, privacy and 404 pages, and on every blog post through `_includes/layouts/post.html`. `/book/` (`book-landing/index.html`) has no snippet. The privacy notice states that it sets no cookies and stores nothing in the browser. It does not need the Cloudflare proxy, which stays off |
 | HTTPS | Let's Encrypt via GitHub Pages automatic certificate issuance |
 | Fonts | Self-hosted in `assets/fonts/` — Fraunces, DM Sans, DM Mono (WOFF2, from Google Fonts, SIL OFL 1.1) |
 | Comments | Giscus — GitHub Discussions as comment backend on all blog posts |
@@ -59,8 +62,10 @@ output to GitHub Pages.
 
 ### Vanilla JavaScript interactions (homepage)
 
-All interactions live in a single `<script>` block before `</body>` in
-`index.html`. For full documentation of each interaction, see
+Most interactions live in a single `<script>` block before `</body>` in
+`index.html`. The scroll reveal is `assets/js/reveal.js`, and the health check
+comes from `_includes/partials/health-check.njk`. For full documentation of
+each interaction, see
 [site-docs/JavaScript](https://douglasebhoman.com/site-docs/javascript/).
 
 | Interaction | Description |
@@ -76,7 +81,7 @@ All interactions live in a single `<script>` block before `</body>` in
 | Typewriter effect | Cycles through three code snippets in the hero panel |
 | Social proof carousel | Auto-rotating three-item carousel with dot indicators, 4s per item |
 | Documentation health check | Six-question scoring engine — accuracy, ownership, findability dimensions |
-| Command palette | Opens with ⌘K / Ctrl+K, live text search across portfolio and navigation |
+| Command palette | Homepage only. Opens with Ctrl+K or ⌘K, or the nav Search button, which shows at 1080px and wider. A fixed list of 11 shortcuts in the `cmdItems` array, not a site search. Each query word is matched separately against the label and description, in any order, ignoring case. Up and Down move the highlight and wrap, Enter opens, Escape or a click outside closes. Focus stays in the panel and returns to the opener on close (WAI-ARIA combobox and listbox). To add an item, add an object to `cmdItems` |
 | Hamburger navigation | Mobile nav — toggles `open` class, closes on outside click |
 | Smooth anchor scroll | Custom quartic ease-out scroll for all `href="#"` links |
 | Writing samples tabs | Four tabbed panels — `switchTab()` called via `onclick` |
@@ -86,15 +91,18 @@ All interactions live in a single `<script>` block before `</body>` in
 ## Deployment
 
 Every push to `main` runs the **Build and Deploy to GitHub Pages** workflow
-in `.github/workflows/deploy.yml`. Only the build output is published.
+in `.github/workflows/deploy.yml`. Only the build output is published. A pull
+request into `main` runs the same `build` job, with the drift check and the
+Eleventy build, but uploads and deploys nothing.
 
 ### Flow
 
 1. Push or merge to `main`
 2. The workflow installs dependencies with `npm ci` on Node 22
-3. Eleventy builds the site into `_site/`
-4. The workflow uploads `_site/` and deploys it to GitHub Pages
-5. Live at `douglasebhoman.com`, usually within a minute or two
+3. `bash scripts/drift-check.sh` fails the run if a page contains a retired claim
+4. Eleventy builds the site into `_site/`
+5. The workflow uploads `_site/` and deploys it to GitHub Pages
+6. Live at `douglasebhoman.com`, usually within a minute or two
 
 The Pages source in the repository settings must be **GitHub Actions**.
 
@@ -110,7 +118,9 @@ The Pages source in the repository settings must be **GitHub Actions**.
 **Cloudflare proxy must remain disabled.** Enabling it breaks GitHub's
 Let's Encrypt certificate issuance.
 
-Analytics: Cloudflare Web Analytics, JavaScript snippet in each page head (proxy stays off). The book page is excluded.
+Cloudflare Web Analytics does not change this. It is a script on the page,
+not a proxy feature, so the proxy stays off. See the Analytics row under
+Technology stack for the pages that carry it.
 
 ### Verifying a deployment
 
@@ -132,8 +142,8 @@ architecture, ownership, and craft for DevTools and SaaS teams.
 The current list of published posts is on the blog: [douglasebhoman.com/blog](https://douglasebhoman.com/blog/).
 
 Each post is self-contained and part of a connected series. Every post
-includes a series navigation strip, a Giscus comment thread, and a
-newsletter signup. Open Graph and Twitter Card meta tags are set on all
+includes a series navigation strip, a Giscus comment thread, and a block
+that links to the free book at `/book/`. Open Graph and Twitter Card meta tags are set on all
 published posts.
 
 ---
@@ -189,7 +199,7 @@ published posts.
 - Link local stylesheets and scripts through the `hashed` filter, e.g. `href="{{ '/styles.css' | hashed }}"`. It appends a hash of the file's contents, so a changed file gets a new URL and no browser keeps an old copy
 - Scroll reveal: mark an element `data-reveal` and load `/assets/js/reveal.js`. Do not use a `.reveal` class: older cached copies of `styles.css` hide it. The script sets the hidden state itself, so there is no reveal CSS, and with JavaScript off nothing is hidden. It fires a `reveal` event on each element the first time it comes into view
 - Focus ring: `outline: 2px solid var(--gold); outline-offset: 3px` on all interactive elements via `:focus-visible`
-- Responsive breakpoints: `768px` (mobile), `600px` (contact grid collapse), `480px` (small mobile)
+- Responsive breakpoints in `styles.css`: `879px` (navigation collapses to the hamburger menu), `768px` (mobile), `480px` (small mobile). The homepage collapses its navigation at `1079px` instead, in its own `<style>` block, because its nav also carries Samples and Search
 
 ---
 
