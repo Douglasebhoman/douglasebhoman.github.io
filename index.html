@@ -197,10 +197,10 @@
   <div class="cmd-panel">
     <div class="cmd-search">
       <span class="cmd-search-icon"><svg viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <input class="cmd-input" id="cmdInput" placeholder="Search work, navigate, or run the health check&hellip;" autocomplete="off" />
+      <input class="cmd-input" id="cmdInput" role="combobox" aria-expanded="false" aria-controls="cmdResults" aria-autocomplete="list" aria-label="Search the site" placeholder="Search work, navigate, or run the health check&hellip;" autocomplete="off" />
       <span class="cmd-kbd">ESC</span>
     </div>
-    <div class="cmd-results" id="cmdResults"></div>
+    <div class="cmd-results" id="cmdResults" role="listbox" aria-label="Search results"></div>
   </div>
 </div>
 
@@ -947,21 +947,62 @@ const cmdItems = [
   { label: 'Read the blog', desc: 'Systems Over Sentences', action: () => window.open('/blog/') },
   { label: 'Send an email', desc: 'douglas@douglasebhoman.com', action: () => window.open('mailto:douglas@douglasebhoman.com') },
 ];
+let cmdFiltered = [], cmdActive = -1, cmdOpener = null;
+function cmdIsOpen() { return document.getElementById('cmdOverlay').classList.contains('open'); }
 function openCmd() {
+  if (cmdIsOpen()) return;
+  cmdOpener = document.activeElement;
   document.getElementById('cmdOverlay').classList.add('open');
-  document.getElementById('cmdInput').focus();
+  const input = document.getElementById('cmdInput');
+  input.setAttribute('aria-expanded', 'true');
+  input.focus();
   renderCmdResults('');
 }
-function closeCmd() { document.getElementById('cmdOverlay').classList.remove('open'); }
+function closeCmd() {
+  if (!cmdIsOpen()) return;
+  document.getElementById('cmdOverlay').classList.remove('open');
+  const input = document.getElementById('cmdInput');
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  const opener = cmdOpener;
+  cmdOpener = null;
+  if (opener && opener !== document.body && document.contains(opener) && typeof opener.focus === 'function') opener.focus({ preventScroll: true });
+}
 function renderCmdResults(q) {
   const filtered = q ? cmdItems.filter(i => i.label.toLowerCase().includes(q.toLowerCase()) || i.desc.toLowerCase().includes(q.toLowerCase())) : cmdItems;
-  document.getElementById('cmdResults').innerHTML = filtered.map((item, i) => `<div class="cmd-item" onclick="cmdItems[${cmdItems.indexOf(item)}].action();closeCmd()"><span class="cmd-item-label">${item.label}</span><span class="cmd-item-desc">${item.desc}</span></div>`).join('') || '<div class="cmd-empty">No results</div>';
+  cmdFiltered = filtered;
+  document.getElementById('cmdResults').innerHTML = filtered.map((item, i) => `<div class="cmd-item" role="option" id="cmd-option-${i}" aria-selected="false" onclick="cmdItems[${cmdItems.indexOf(item)}].action();closeCmd()"><span class="cmd-item-label">${item.label}</span><span class="cmd-item-desc">${item.desc}</span></div>`).join('') || '<div class="cmd-empty" role="option" aria-disabled="true" aria-selected="false">No results</div>';
+  setCmdActive(filtered.length ? 0 : -1);
+}
+function setCmdActive(i) {
+  const input = document.getElementById('cmdInput');
+  const options = document.querySelectorAll('#cmdResults .cmd-item');
+  options.forEach((el, n) => { el.classList.toggle('is-active', n === i); el.setAttribute('aria-selected', n === i ? 'true' : 'false'); });
+  cmdActive = i;
+  if (i >= 0 && options[i]) { input.setAttribute('aria-activedescendant', options[i].id); options[i].scrollIntoView({ block: 'nearest' }); }
+  else input.removeAttribute('aria-activedescendant');
 }
 document.getElementById('cmdInput').addEventListener('input', e => renderCmdResults(e.target.value));
+document.getElementById('cmdInput').addEventListener('keydown', e => {
+  if (e.isComposing) return;
+  const n = cmdFiltered.length;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (n) setCmdActive(e.key === 'ArrowDown' ? (cmdActive + 1) % n : (cmdActive - 1 + n) % n);
+  } else if (e.key === 'Enter' && cmdActive >= 0) {
+    e.preventDefault();
+    cmdFiltered[cmdActive].action();
+    closeCmd();
+  }
+});
 document.getElementById('cmdOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeCmd(); });
+document.addEventListener('focusin', e => {
+  if (cmdIsOpen() && !document.querySelector('.cmd-panel').contains(e.target)) document.getElementById('cmdInput').focus();
+});
 document.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); document.getElementById('cmdOverlay').classList.contains('open') ? closeCmd() : openCmd(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); cmdIsOpen() ? closeCmd() : openCmd(); }
   if (e.key === 'Escape') closeCmd();
+  if (e.key === 'Tab' && cmdIsOpen()) { e.preventDefault(); document.getElementById('cmdInput').focus(); }
 });
 
 /* TAB SWITCHER */
